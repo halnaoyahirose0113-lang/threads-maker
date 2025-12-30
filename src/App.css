@@ -1,0 +1,148 @@
+/* リセットと全体の背景 */
+:root {
+  background-color: #f0f2f5; /* 背景を薄いグレーに */
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+#root {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* メインのカードコンテナ（中央に浮いている白い箱） */
+.container {
+  width: 100%;
+  max-width: 480px; /* スマホ幅より少し広いくらいに制限 */
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12); /* リッチな影 */
+  padding: 2rem;
+  box-sizing: border-box;
+}
+
+.title {
+  text-align: center;
+  font-size: 1.5rem;
+  margin-bottom: 1.5rem;
+  font-weight: 800;
+  color: #1a1a1a;
+}
+
+/* 入力エリア */
+.input-area {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 2rem;
+}
+
+.mode-select, .topic-input {
+  padding: 14px;
+  font-size: 16px;
+  border: 2px solid #eee;
+  border-radius: 12px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.mode-select:focus, .topic-input:focus {
+  border-color: #000;
+}
+
+.generate-btn {
+  padding: 16px;
+  background: #000;
+  color: #fff;
+  font-weight: bold;
+  font-size: 16px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: transform 0.1s;
+}
+.generate-btn:active { transform: scale(0.98); }
+.generate-btn:disabled { background: #ccc; }
+
+/* 出力エリア（縦積み） */
+.output-area {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+/* スマホ風プレビュー */
+.phone-mockup {
+  width: 100%;
+  background: #fff;
+  border: 1px solid #dbdbdb;
+  border-radius: 16px;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.threads-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.avatar {
+  width: 36px;
+  height: 36px;
+  background: #333;
+  border-radius: 50%;
+  margin-right: 12px;
+}
+.user-info { display: flex; flex-direction: column; flex-grow: 1; }
+.username { font-weight: bold; font-size: 14px; }
+.time { color: #999; font-size: 12px; }
+.threads-body { font-size: 15px; line-height: 1.5; color: #000; white-space: pre-wrap; margin-bottom: 12px;}
+.threads-icons { display: flex; gap: 20px; font-size: 20px; color: #000; }
+
+/* アクションボタン類 */
+.actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.copy-btn {
+  width: 100%;
+  background: #000; /* Threadsっぽく黒に統一 */
+  color: white;
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.prompt-box {
+  background: #f7f7f7;
+  padding: 1rem;
+  border-radius: 12px;
+  font-size: 12px;
+}
+.prompt-box h4 { margin: 0 0 8px 0; font-size: 12px; color: #666; }
+.prompt-box p { color: #333; max-height: 60px; overflow-y: auto; margin-bottom: 8px; }
+.copy-sub-btn {
+  background: #fff;
+  border: 1px solid #ddd;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11px;
+}
