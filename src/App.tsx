@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import './App.css';
 
-// APIキー設定
+// APIキー (Vercelの環境変数)
 const API_KEY = import.meta.env.VITE_GEMINI_API_KEY; 
 
 function App() {
   const [topic, setTopic] = useState<string>('');
-  const [mode, setMode] = useState<string>('normal');
+  const [mode, setMode] = useState<string>('general');
   const [postText, setPostText] = useState<string>('');
   const [imagePrompt, setImagePrompt] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
@@ -24,36 +24,48 @@ function App() {
       const genAI = new GoogleGenerativeAI(API_KEY);
       const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
-      let modeInstruction = '';
-      if (mode === 'promotion') {
-        modeInstruction = '集客モード: 自作ツール「レポカン」か「Note」への誘導リンクを必ず入れること。';
-      } else if (mode === 'tech') {
-        modeInstruction = '技術モード: React, Gemini, 個人開発などの技術ワードを盛り込むこと。';
-      } else {
-        modeInstruction = '通常モード: 親しみやすい共感ネタにすること。宣伝はしない。';
-      }
+      const strategy = getModeStrategy(mode);
 
-      // プロンプトを工夫して、JSON形式で返させる（高度なテクニック）
-      const prompt = `
-        あなたは学生エンジニア「あっきー」です。
-        以下の条件でThreads投稿を作成し、JSON形式で出力してください。
+      // ★ここを修正：男言葉になるように強力に指示
+      const systemPrompt = `
+        あなたはSNS運用を行う男子大学生エンジニア「あっきー」です。
+        ユーザーが入力した【テーマ】を元に、SNS（Threads）投稿を作成してください。
 
-        【テーマ】: ${topic}
-        【モード】: ${modeInstruction}
+        【重要：キャラクター設定】
+        - **性別:** 男性
+        - **一人称:** 「僕」または「俺」（文脈に合わせて使い分け）
+        - **口調:** 男子大学生らしい、勢いのある話し方。
+          - OK: 「〜だ」「〜だよな」「〜じゃん」「〜すぎる」「マジで」
+          - NG: 「〜だわ」「〜かしら」「〜のよ」「ですます調（丁寧すぎるのはNG）」
+
+        【選択されたモードと戦略】
+        ${strategy}
+
+        【共通ルール】
+        1. **「感情」を言語化する**
+           - 事実ではなく、その時のリアルな感情（焦り、ドヤ顔、絶望など）を書く。
+        2. **構成**
+           - 改行を適度に入れて読みやすくする。
+           - 絵文字は使いすぎない（男らしくシンプルに）。
 
         【出力フォーマット】
-        必ず以下のJSON形式のみを返してください（Markdown記法は不要）。
+        JSON形式のみで出力してください（Markdown記法不要）。
         {
-          "post_text": "ここに140文字以内の投稿文（ハッシュタグ含む）",
-          "image_prompt": "この投稿に添付する画像の生成用プロンプト（英語で、具体的かつ高品質な描写）"
+          "post_text": "投稿本文（140字以内）",
+          "image_prompt": "投稿のインプレッションを上げる画像の生成プロンプト（英語）"
         }
+      `;
+
+      const prompt = `
+        ${systemPrompt}
+        
+        【今日のテーマ】: ${topic}
       `;
 
       const result = await model.generateContent(prompt);
       const response = await result.response;
       let text = response.text();
 
-      // JSONの整形（余計な文字が入る場合があるため除去）
       text = text.replace(/```json/g, '').replace(/```/g, '').trim();
       
       const json = JSON.parse(text);
@@ -68,30 +80,67 @@ function App() {
     }
   };
 
+  const getModeStrategy = (mode: string) => {
+    switch (mode) {
+      case 'general':
+        return `
+          【☕️ 日常 × 誰でも共感モード】
+          - **ターゲット:** 一般層。専門用語禁止。
+          - **戦略:** 男子大学生のリアルな日常。「腹減った」「眠い」「ダルい」などの素直な感情を、クスッと笑える表現にする。
+          - **口調例:** 「〜なんだけど」「〜すぎて笑う」「マジ勘弁」
+          - **ハッシュタグ:** #日常 #大学生 #あるある
+        `;
+      case 'engineer_daily':
+        return `
+          【💻 日常 × エンジニア共感モード】
+          - **ターゲット:** エンジニア仲間。
+          - **戦略:** 日常をシステム用語でボヤく。「俺の脳内メモリ不足してる」「起床処理バグった」など。
+          - **口調例:** 「〜だわ（禁止）→ 〜なんだけど」「〜よ（禁止）→ 〜だろ」
+          - **ハッシュタグ:** #エンジニアの日常 #個人開発
+        `;
+      case 'tech':
+        return `
+          【📚 技術 × 有益モード】
+          - **ターゲット:** 学びたい人。
+          - **戦略:** 兄貴肌で「これ知っとくと便利だぞ」と教えるスタンス。
+          - **口調例:** 「〜してみて」「〜がおすすめ」
+          - **ハッシュタグ:** #プログラミング #React #便利ツール
+        `;
+      case 'promotion':
+        return `
+          【💰 集客 × 誘導モード】
+          - **ターゲット:** 悩んでる学生。
+          - **戦略:** 「俺も苦労したけど、これ使ったら楽になった」という実体験ベースで、自作ツール「レポカン(https://repokan.com)」やNoteを紹介する。
+        `;
+      default:
+        return '';
+    }
+  };
+
   return (
     <div className="container">
-      <h1 className="title">🚀 Threads Maker v3</h1>
+      <h1 className="title">🚀 Buzz Maker v4.2</h1>
       
       <div className="input-area">
         <select value={mode} onChange={(e) => setMode(e.target.value)} className="mode-select">
-          <option value="normal">🔰 通常モード</option>
-          <option value="promotion">💰 集客モード</option>
-          <option value="tech">😎 技術モード</option>
+          <option value="general">☕️ 日常 (一般向け/男口調)</option>
+          <option value="engineer_daily">💻 日常 (エンジニア/男口調)</option>
+          <option value="tech">📚 技術 (有益/兄貴肌)</option>
+          <option value="promotion">💰 集客 (誘導/実体験)</option>
         </select>
         <input
           type="text"
-          placeholder="今日のネタを入力..."
+          placeholder="ネタを入力（例：腹減った、エラー消えた、彼女欲しい）"
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           className="topic-input"
         />
         <button onClick={generatePost} disabled={loading} className="generate-btn">
-          {loading ? 'AIが思考中...' : '生成する ✨'}
+          {loading ? '生成中...' : '生成する 👊'}
         </button>
       </div>
 
       <div className="output-area">
-        {/* スマホ風プレビュー画面 */}
         <div className="phone-mockup">
           <div className="threads-header">
             <div className="avatar"></div>
@@ -99,7 +148,6 @@ function App() {
               <span className="username">ackey_dev</span>
               <span className="time">今</span>
             </div>
-            <div className="menu-icon">...</div>
           </div>
           <div className="threads-body">
             {loading ? <div className="skeleton-text"></div> : postText || 'ここにプレビューが表示されます'}
@@ -109,18 +157,16 @@ function App() {
           </div>
         </div>
 
-        {/* コピー用エリア */}
         {postText && (
           <div className="actions">
             <button onClick={() => navigator.clipboard.writeText(postText)} className="copy-btn">
-              投稿文をコピー
+              投稿をコピー
             </button>
-            
             <div className="prompt-box">
-              <h4>🎨 AI画像生成用プロンプト</h4>
+              <h4>🎨 画像プロンプト</h4>
               <p>{imagePrompt}</p>
               <button onClick={() => navigator.clipboard.writeText(imagePrompt)} className="copy-sub-btn">
-                プロンプトをコピー
+                コピー
               </button>
             </div>
           </div>
